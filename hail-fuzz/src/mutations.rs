@@ -314,4 +314,5 @@ fn splice_input<R: Rng>(rng: &mut R, input: &mut Vec<u8>, offset: usize, other: 
     result.extend_from_slice(&input[..position]);
     result.extend_from_slice(&other[start..end]);
     result.extend_from_slice(&input[position..]);
+    input.clone_from(&result);
 }
