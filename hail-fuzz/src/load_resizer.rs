@@ -67,7 +67,7 @@ impl LoadResizer {
             let settings = lifter::Settings::default();
             let instruction_lifter = lifter::InstructionLifter::new();
             LocalLifter {
-                code: icicle_vm::cpu::BlockTable::default(),
+                code: icicle_vm::BlockTable::default(),
                 lifter: lifter::BlockLifter::new(settings, instruction_lifter),
             }
         });
@@ -237,7 +237,7 @@ fn push_with_resize(block: &mut pcode::Block, stmt: pcode::Instruction, metadata
 }
 
 struct LocalLifter {
-    code: icicle_vm::cpu::BlockTable,
+    code: icicle_vm::BlockTable,
     lifter: lifter::BlockLifter,
 }
 
@@ -261,7 +261,7 @@ impl LocalLifter {
         // depending on the path the fuzzer takes this could cause discrepancies during replay, so
         // for now we just pay the extra overhead of lifting the block again.
         #[cfg(test)]
-        match _code.map.get(&icicle_vm::cpu::BlockKey { vaddr, isa_mode: cpu.isa_mode() as u64 }) {
+        match _code.map.get(&lifter::BlockKey { vaddr, isa_mode: cpu.isa_mode() as u64 }) {
             Some(target) => Ok(&_code.blocks[target.blocks.0]),
             None => {
                 let target = self.lift_block(cpu, ctx, vaddr)?;
@@ -272,7 +272,11 @@ impl LocalLifter {
 
     fn lift_block(&mut self, cpu: &mut Cpu, ctx: u64, target: u64) -> Result<BlockGroup, Error> {
         self.lifter.set_context(ctx);
-        Ok(self.lifter.lift_block(&mut lifter::Context::new(cpu, &mut self.code, target))?)
+        Ok(self.lifter.lift_block(&mut lifter::Context::new(
+            cpu,
+            &mut self.code,
+            lifter::BlockKey { vaddr: target, isa_mode: ctx },
+        ))?)
     }
 }
 
@@ -604,7 +608,7 @@ fn check(pcode: pcode::Block, load_offset: usize, resize: Option<(u8, u8)>) {
 
 #[cfg(test)]
 fn check_multiblock(blocks: [pcode::Block; 3], load_offset: usize, resize: Option<(u8, u8)>) {
-    use icicle_vm::cpu::BlockKey;
+    use lifter::BlockKey;
     use pcode::PcodeDisplay;
 
     let sleigh = sleigh_runtime::SleighData::default();

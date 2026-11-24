@@ -1,5 +1,6 @@
 #include "cortexm_systick.h"
 #include <stdlib.h>
+#include <string.h>
 
 // 0. Constants
 const uint32_t calibration_val = SYSTICK_TICKS_10_MS;

@@ -2,25 +2,24 @@ use anyhow::Context;
 use bstr::ByteSlice;
 use hashbrown::HashMap;
 use icicle_vm::cpu::utils::get_u64;
-use rand::Rng;
+use rand::RngExt;
 use rand_distr::Distribution;
 
 use crate::{
-    Fuzzer, FuzzerStage, Snapshot, StageExit,
     i2s::{
-        MAX_ONE_BYTE_MATCHES, MAX_ONE_BYTE_REPLACEMENTS,
         finder::{self, CmpCursor, Comparisons, ReplacementFinder},
-        log_cmplog_data,
+        log_cmplog_data, MAX_ONE_BYTE_MATCHES, MAX_ONE_BYTE_REPLACEMENTS,
     },
     input::{MultiStream, StreamKey},
     utils::{get_non_empty_streams, get_stream_weights, insert_slice, replace_slice_strided},
+    Fuzzer, FuzzerStage, Snapshot, StageExit,
 };
 
 pub(crate) struct I2SRandomReplacement {
     comparisons: Comparisons,
     finder: ReplacementFinder,
     streams: Vec<(StreamKey, usize)>,
-    stream_distr: rand_distr::WeightedAliasIndex<f64>,
+    stream_distr: rand_distr::weighted::WeightedAliasIndex<f64>,
 }
 
 impl I2SRandomReplacement {
@@ -60,7 +59,7 @@ impl I2SRandomReplacement {
     pub fn random_replace(&mut self, fuzzer: &mut Fuzzer) -> Option<()> {
         const MAX_REPLACEMENT_ATTEMPTS: usize = 100;
 
-        let mut num_mutations: u32 = fuzzer.rng.gen_range(1..32);
+        let mut num_mutations: u32 = fuzzer.rng.random_range(1..32);
         for _ in 0..MAX_REPLACEMENT_ATTEMPTS {
             let cmp = self.comparisons.select_random(&mut fuzzer.rng);
             let (_, operands) = self.comparisons.get(cmp)?;
@@ -71,7 +70,7 @@ impl I2SRandomReplacement {
             if stream.cursor as usize == stream.bytes.len() {
                 continue;
             }
-            let offset = fuzzer.rng.gen_range(stream.cursor as usize..stream.bytes.len());
+            let offset = fuzzer.rng.random_range(stream.cursor as usize..stream.bytes.len());
             self.finder.reset(offset);
 
             if self.finder.find_match(stream, operands) {
@@ -206,8 +205,8 @@ impl I2SReplaceStage {
         // exit due to reaching the end of the input.
         for (_, stream) in &mut base_input.streams {
             if stream.bytes.len() > 8 {
-                let start: usize = fuzzer.rng.gen_range(0..stream.bytes.len());
-                let len: usize = fuzzer.rng.gen_range(1..=(stream.bytes.len() - start).min(32));
+                let start: usize = fuzzer.rng.random_range(0..stream.bytes.len());
+                let len: usize = fuzzer.rng.random_range(1..=(stream.bytes.len() - start).min(32));
                 stream.bytes.extend_from_within(start..start + len);
             }
         }

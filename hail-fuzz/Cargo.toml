@@ -5,18 +5,18 @@ edition = "2021"
 
 [dependencies]
 anyhow = { workspace = true }
-ctrlc = "3.4.4"
-rand = { version = "0.8.5", features = ["small_rng"] }
-rand_distr = "0.4.3"
-bytemuck = "1.15.0"
+ctrlc = "3.5.2"
+rand = { version = "0.10.3" }
+rand_distr = "0.6.0"
+bytemuck = "1.25.2"
 tracing = { workspace = true }
-tracing-subscriber = { version = "0.3.18", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 hashbrown = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-bstr = { version = "1.9.1", default-features = false }
-core_affinity = "0.8.1"
-glob = "0.3.1"
+bstr = { version = "1.13.1", default-features = false }
+core_affinity = "0.8.3"
+glob = "0.3.4"
 icicle-vm = { workspace = true }
 icicle-fuzzing = { workspace = true }
 icicle-gdb = { workspace = true }
@@ -24,5 +24,5 @@ sleigh-runtime = { workspace = true }
 pcode = { workspace = true }
 icicle-cortexm = { path = "../icicle-cortexm" }
 byteorder = "1.5.0"
-tar = "0.4.40"
-flate2 = "1.0.27"
+tar = "0.4.46"
+flate2 = "1.1.10"

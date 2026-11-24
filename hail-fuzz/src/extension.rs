@@ -2,7 +2,7 @@ use std::collections::VecDeque;
 
 use hashbrown::{HashMap, HashSet};
 use icicle_vm::{cpu::ExceptionCode, VmExit};
-use rand::Rng;
+use rand::RngExt;
 
 use crate::{
     calculate_energy, config, i2s,
@@ -187,7 +187,7 @@ impl MultiStreamExtendStage {
             const MULTI_STREAM_EXTEND_I2S_STAGE: bool = true;
             if fuzzer.features.cmplog
                 && MULTI_STREAM_EXTEND_I2S_STAGE
-                && fuzzer.rng.gen_ratio(1, 20)
+                && fuzzer.rng.random_ratio(1, 20)
             {
                 self.i2s_data =
                     Some(i2s::I2SRandomReplacement::init(fuzzer).ok_or(StageExit::Skip)?);

@@ -1,10 +1,10 @@
 use std::{any::Any, cell::RefCell};
 
 use icicle_fuzzing::{
-    FuzzConfig,
     coverage::{ExactBlockCountCoverageInjector, ExactBlockCoverageInjector},
+    FuzzConfig,
 };
-use icicle_vm::{InjectorRef, Vm, cpu::StoreRef};
+use icicle_vm::{cpu::StoreRef, InjectorRef, Vm};
 
 pub const MAP_SIZE: usize = 0x10000;
 

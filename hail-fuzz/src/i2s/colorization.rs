@@ -4,10 +4,10 @@ use hashbrown::HashMap;
 use icicle_fuzzing::CrashKind;
 
 use crate::{
-    Fuzzer, FuzzerStage, Snapshot, Stage, StageExit,
     input::{MultiStream, StreamKey},
     queue::InputId,
     utils::randomize_input,
+    Fuzzer, FuzzerStage, Snapshot, Stage, StageExit,
 };
 
 pub(crate) struct ColorizationStage {

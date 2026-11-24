@@ -33,7 +33,7 @@ use icicle_vm::{
     cpu::{utils::UdpWriter, ExceptionCode},
     Vm, VmExit,
 };
-use rand::{rngs::SmallRng, seq::SliceRandom, Rng, SeedableRng};
+use rand::{rngs::SmallRng, seq::SliceRandom, RngExt, SeedableRng};
 
 use crate::{
     config::{Config, DebugSettings},
@@ -224,7 +224,7 @@ fn fuzzing_loop(mut fuzzer: Fuzzer, run_for: Option<Duration>) -> anyhow::Result
             let has_unique_edge = input.has_unique_edge;
 
             // Skip non-favoured inputs with a certain probability.
-            if !input.favored && fuzzer.rng.gen_bool(0.95) {
+            if !input.favored && fuzzer.rng.random_bool(0.95) {
                 continue;
             }
 
@@ -273,7 +273,7 @@ fn fuzzing_loop(mut fuzzer: Fuzzer, run_for: Option<Duration>) -> anyhow::Result
             length_ext_prob = input.length_extension_prob();
         }
 
-        let stage_exit = if !fuzzer.features.havoc || fuzzer.rng.gen_bool(length_ext_prob) {
+        let stage_exit = if !fuzzer.features.havoc || fuzzer.rng.random_bool(length_ext_prob) {
             fuzzer.stage = Stage::MultiStreamExtend;
             extension::MultiStreamExtendStage::run(&mut fuzzer, &mut stats)?
         }
@@ -592,7 +592,7 @@ impl Fuzzer {
                 tracing::info!("Using fixed seed: {seed:#x}");
                 SmallRng::seed_from_u64(seed)
             }
-            Err(_) => SmallRng::from_entropy(),
+            Err(_) => SmallRng::from_rng(&mut rand::rng()),
         };
 
         let crash_logger = CrashLogger::new(&config)?;
@@ -743,7 +743,7 @@ impl Fuzzer {
             else if self.features.add_favored_inputs
                 && self.queue.new_inputs() == 0
                 && self.stage != Stage::Trim
-                && self.rng.gen_bool(0.01)
+                && self.rng.random_bool(0.01)
             {
                 // Occasionally check if the current input is favored over previous entries.
                 let bits = self.coverage.get_bits(&mut self.vm);

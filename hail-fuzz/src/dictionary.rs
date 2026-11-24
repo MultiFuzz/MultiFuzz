@@ -1,5 +1,5 @@
 use hashbrown::HashMap;
-use rand::{seq::SliceRandom, Rng};
+use rand::{seq::IndexedRandom, Rng, RngExt};
 use rand_distr::Distribution;
 
 use crate::input::StreamKey;
@@ -17,7 +17,7 @@ pub struct DictionaryItem {
 #[derive(Default)]
 pub struct Dictionary {
     pub entries: HashMap<u64, DictionaryItem>,
-    weights: Option<rand_distr::WeightedAliasIndex<f32>>,
+    weights: Option<rand_distr::weighted::WeightedAliasIndex<f32>>,
 }
 
 /// EXPERIMENT: try to avoid rarely seen comparison operands (which could be dumped from invalid
@@ -37,7 +37,7 @@ impl Dictionary {
     pub fn choose<R: Rng>(&self, rng: &mut R) -> Option<(&[u8], u8)> {
         let index = match ENABLE_DICTIONARY_WEIGHTS {
             true => self.weights.as_ref()?.sample(rng),
-            false => rng.gen_range(0..self.entries.len()),
+            false => rng.random_range(0..self.entries.len()),
         };
         self.entries.iter().nth(index).map(|(_, item)| (item.value.as_slice(), item.strides))
     }
@@ -82,7 +82,7 @@ impl Dictionary {
 /// these are likely just noise.
 fn weight_dictionary_by_frequent_items(
     entries: &HashMap<u64, DictionaryItem>,
-) -> Option<rand_distr::WeightedAliasIndex<f32>> {
+) -> Option<rand_distr::weighted::WeightedAliasIndex<f32>> {
     let mut counts: Vec<_> = entries.iter().map(|(_, entry)| entry.count).collect();
     counts.sort_unstable();
     let threshold = if counts.len() > 10 {
@@ -92,10 +92,8 @@ fn weight_dictionary_by_frequent_items(
     else {
         0
     };
-    rand_distr::WeightedAliasIndex::new(
-        counts.into_iter().map(|x| if x >= threshold { 10.0 } else { 1.0 }).collect(),
-    )
-    .ok()
+    let weight = |count: usize| if count >= threshold { 10.0 } else { 1.0 };
+    rand_distr::weighted::WeightedAliasIndex::new(counts.into_iter().map(weight).collect()).ok()
 }
 
 pub type MultiStreamDict = HashMap<StreamKey, Dictionary>;
@@ -112,7 +110,7 @@ impl<'a> DictionaryRef<'a> {
             (true, true) => return (*crate::utils::INTERESTING_VALUES.choose(rng).unwrap(), 1),
             (true, false) => self.global,
             (false, true) => self.local,
-            (false, false) => match rng.gen_bool(0.8) {
+            (false, false) => match rng.random_bool(0.8) {
                 true => self.local,
                 false => self.global,
             },

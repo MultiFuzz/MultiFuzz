@@ -1,11 +1,11 @@
 use icicle_vm::VmExit;
-use rand::{Rng, seq::SliceRandom};
+use rand::{seq::SliceRandom, Rng, RngExt};
 
 use crate::{
-    Fuzzer,
     i2s::analysis::{add_interesting_call_cmps, add_interesting_inst_cmps},
     input::StreamData,
     utils::insert_slice,
+    Fuzzer,
 };
 
 /// Capture all the comparisons discovered by executing the current input.
@@ -137,7 +137,7 @@ impl Comparisons {
         if total == 0 {
             return CmpCursor { array: 0, offset: 0 };
         }
-        self.cursor_from_offset(rng.gen_range(0..total))
+        self.cursor_from_offset(rng.random_range(0..total))
     }
 
     fn cursor_from_offset(&self, mut offset: usize) -> CmpCursor {

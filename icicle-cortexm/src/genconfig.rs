@@ -6,12 +6,12 @@ use std::{
 use anyhow::Context;
 use indexmap::IndexMap;
 use object::{
-    Endianness, Object, ObjectSection, ObjectSymbol,
     read::elf::{FileHeader, ProgramHeader, SectionHeader},
+    Endianness, Object, ObjectSection, ObjectSymbol,
 };
 
 use crate::config::{
-    FirmwareConfig, Memory, Permissions, TriggerKind, TriggerMode, cortexm_memory_map,
+    cortexm_memory_map, FirmwareConfig, Memory, Permissions, TriggerKind, TriggerMode,
 };
 
 pub fn generate_and_save(path: &Path, force: bool) -> anyhow::Result<()> {
@@ -93,7 +93,8 @@ fn find_elf_in_dir(dir: &Path) -> anyhow::Result<PathBuf> {
     found_path.ok_or_else(|| anyhow::format_err!("failed to find ELF file in: {}", dir.display()))
 }
 
-const KNOWN_IVT_SYMBOLS: &[&str] = &["_vectors", "_vector_table", "_vector_start", "cortex_vector_base"];
+const KNOWN_IVT_SYMBOLS: &[&str] =
+    &["_vectors", "_vector_table", "_vector_start", "cortex_vector_base"];
 
 /// Attempts to generate a Fuzzware compatible config file from an ELF binary.
 ///
@@ -177,9 +178,9 @@ pub fn from_elf(path: &Path) -> anyhow::Result<FirmwareConfig> {
             range => (Some(file_name.to_string()), range),
         };
 
-        let readable = (p_flags & object::elf::PF_R) != 0;
-        let writable = (p_flags & object::elf::PF_W) != 0;
-        let executable = (p_flags & object::elf::PF_X) != 0;
+        let readable = p_flags.contains(object::elf::PF_R);
+        let writable = p_flags.contains(object::elf::PF_W);
+        let executable = p_flags.contains(object::elf::PF_X);
 
         let mem_end = base_addr + in_memory_size;
         // Check if the newly added memory mapping overlaps with an existing memory region.
@@ -291,7 +292,16 @@ pub fn from_elf(path: &Path) -> anyhow::Result<FirmwareConfig> {
         );
     }
 
-    Ok(FirmwareConfig { memory_map: memory, symbols, handlers, ..FirmwareConfig::default() })
+    let dir = path.parent().unwrap_or_else(|| path);
+    Ok(FirmwareConfig {
+        // dummy path to were we expect the config will be created at, for use in relative file
+        // paths.
+        path: dir.join("config.yml"),
+        memory_map: memory,
+        symbols,
+        handlers,
+        ..FirmwareConfig::default()
+    })
 }
 
 fn find_section_name(obj_file: &object::File, range: Range<u64>) -> Option<String> {

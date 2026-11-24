@@ -7,10 +7,8 @@
 */
 
 #include "native_hooks.h"
-#include "util.h"
 #include "timer.h"
 #include "core_peripherals/cortexm_nvic.h"
-#include "interrupt_triggers.h"
 
 #include "unicorn.h"
 
@@ -18,6 +16,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <inttypes.h>
+#include <string.h>
 
 #define CPUID_ADDR 0xE000ED00
 const int CPUID_CORTEX_M4=0x410fc240;

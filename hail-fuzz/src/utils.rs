@@ -2,9 +2,9 @@ use std::time::Duration;
 
 use anyhow::Context;
 use hashbrown::HashMap;
-use rand::{Rng, seq::SliceRandom};
+use rand::{seq::IndexedRandom, Rng, RngExt};
 
-use crate::{Fuzzer, Stage, StreamKey, input::MultiStream};
+use crate::{input::MultiStream, Fuzzer, Stage, StreamKey};
 
 /// The maximum number of random bytes to generate for a completely random input.
 const RANDOM_MAX: usize = 1024;
@@ -42,15 +42,15 @@ pub(crate) fn parse_duration_str(name: &str) -> Option<Duration> {
 
 /// Fill `buf` with random bytes.
 pub(crate) fn random_bytes<R: Rng>(rng: &mut R, buf: &mut Vec<u8>) {
-    let len: usize = rng.gen_range(1..RANDOM_MAX);
+    let len: usize = rng.random_range(1..RANDOM_MAX);
     buf.truncate(0);
-    buf.resize_with(len, || rng.gen())
+    buf.resize_with(len, || rng.random())
 }
 
 /// Replace all bytes in the slice different values.
 pub fn randomize_input<R: Rng>(rng: &mut R, input: &mut MultiStream) {
     for stream in input.streams.values_mut() {
-        stream.bytes.iter_mut().for_each(|b| *b = rng.gen::<u8>())
+        stream.bytes.iter_mut().for_each(|b| *b = rng.random::<u8>())
     }
 }
 
@@ -100,8 +100,8 @@ pub fn rand_range<R: Rng>(
     end: usize,
     max_size: usize,
 ) -> std::ops::Range<usize> {
-    let start: usize = rng.gen_range(start..end);
-    let len: usize = rng.gen_range(1..=(end - start).min(max_size));
+    let start: usize = rng.random_range(start..end);
+    let len: usize = rng.random_range(1..=(end - start).min(max_size));
     start..(start + len)
 }
 
@@ -144,7 +144,7 @@ where
     if non_empty_streams == 0 {
         return None;
     }
-    let stream = rng.gen_range(0..non_empty_streams);
+    let stream = rng.random_range(0..non_empty_streams);
     data.streams
         .iter()
         .filter(|(_, data)| !data.bytes.is_empty())
@@ -175,7 +175,7 @@ pub(crate) fn get_stream_weights(
     fuzzer: &mut Fuzzer,
     id: usize,
     streams: &[(StreamKey, usize)],
-) -> rand_distr::WeightedAliasIndex<f64> {
+) -> rand_distr::weighted::WeightedAliasIndex<f64> {
     // Currently even streams that are impactful often have a very high colorization rate, this can
     // occur when a 32-bit read performed but only the low 8 are used. Currently we only adjust
     // the mutation probability of fully colorized streams.
@@ -193,7 +193,14 @@ pub(crate) fn get_stream_weights(
         .collect();
     let weights = colorization_rates
         .into_iter()
-        .map(|x| if x > COLORIZATION_THRESHOLD { 0.01 } else { 1.0 })
+        .map(|x| {
+            if x > COLORIZATION_THRESHOLD {
+                0.01
+            }
+            else {
+                1.0
+            }
+        })
         .collect();
 
     // We could adjust the weights such that streams with higher colorization rates are
@@ -206,11 +213,11 @@ pub(crate) fn get_stream_weights(
     //     .map(|x| (1.0 - (x - min_rate) / (1.0 - min_rate)).max(0.01))
     //     .collect();
 
-    rand_distr::WeightedAliasIndex::new(weights).unwrap()
+    rand_distr::weighted::WeightedAliasIndex::new(weights).unwrap()
 }
 
 pub fn rand_pow2<R: Rng>(mut rng: R, log2_max: u32) -> u64 {
-    2_f32.powf(1.0 + (rng.gen::<f32>() * (log2_max as f32 - 1.0))).floor() as u64
+    2_f32.powf(1.0 + (rng.random::<f32>() * (log2_max as f32 - 1.0))).floor() as u64
 }
 
 /// Returns a count of the number of bytes within each stream shared with the parent input.

@@ -1,7 +1,5 @@
 #include <inttypes.h>
-#include <stdlib.h>
 #include <stdio.h>
-#include <string.h>
 #include "unicorn.h"
 
 int get_instruction_size(uint64_t insn, bool is_thumb) {

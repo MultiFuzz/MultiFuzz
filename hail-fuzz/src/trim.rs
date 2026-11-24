@@ -156,7 +156,8 @@ impl MultiStreamTrimCursor {
             let min_remove_size =
                 usize::max(stream_len.next_power_of_two() / TRIM_END_STEPS, TRIM_MIN_BYTES);
             if self.remove_len > min_remove_size && self.attempts > 0 {
-                self.remove_offset = 0; // @todo: adjust the removal location to start at the cursor position.
+                self.remove_offset = 0; // @todo: adjust the removal location to start at the cursor
+                                        // position.
                 self.remove_len /= 2;
                 continue;
             }

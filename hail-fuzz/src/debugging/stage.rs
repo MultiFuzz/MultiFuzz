@@ -3,8 +3,8 @@
 use std::path::Path;
 
 use crate::{
-    Fuzzer, FuzzerStage, Stage, config::Config, debugging::modify_input, i2s, input::MultiStream,
-    monitor::LocalStats,
+    config::Config, debugging::modify_input, i2s, input::MultiStream, monitor::LocalStats, Fuzzer,
+    FuzzerStage, Stage,
 };
 
 pub fn run_stage(config: Config, input_path: &Path, stage: Stage) -> anyhow::Result<()> {

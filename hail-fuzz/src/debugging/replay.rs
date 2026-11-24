@@ -6,11 +6,11 @@ use std::{
 use anyhow::Context;
 use hashbrown::HashMap;
 
-use icicle_fuzzing::{FuzzTarget, Runnable, parse_addr_or_symbol};
-use icicle_vm::{Vm, VmExit, cpu::ExceptionCode};
+use icicle_fuzzing::{parse_addr_or_symbol, FuzzTarget, Runnable};
+use icicle_vm::{cpu::ExceptionCode, Vm, VmExit};
 
 use crate::{
-    Config, config,
+    config,
     coverage::Coverage,
     debugging::{modify_input, trace},
     i2s::log_cmplog_data,
@@ -18,6 +18,7 @@ use crate::{
     queue::InputMetadata,
     setup_vm,
     utils::load_json,
+    Config,
 };
 
 pub enum SaveMode {
@@ -250,7 +251,7 @@ fn replay_trace(mut vm: Vm, mut target: CortexmMultiStream) -> anyhow::Result<()
     if let Some(cmplog) = cmplog {
         log_cmplog_data(&mut vm, cmplog, "cmplog.txt".as_ref())?;
     }
-    if icicle_fuzzing::parse_bool_env("SAVE_TRACE")?.unwrap_or(true) {
+    if icicle_fuzzing::parse_bool_env("SAVE_TRACE")?.unwrap_or(false) {
         let symbolize = icicle_fuzzing::parse_bool_env("SYMBOLIZE_TRACE")?.unwrap_or(false);
         path_tracer.save_trace(&mut vm, "trace.txt".as_ref(), symbolize);
     }

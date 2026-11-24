@@ -1,4 +1,4 @@
-use rand::{prelude::SliceRandom, Rng};
+use rand::{seq::IndexedRandom, Rng, RngExt};
 use rand_distr::Distribution;
 
 use crate::{
@@ -36,7 +36,7 @@ pub(crate) fn extend_input_by_rand<R: Rng>(
     extension_limit: usize,
 ) -> Extension {
     // Small chance try a large extension up to the maximum limit.
-    if rng.gen_bool(0.001) {
+    if rng.random_bool(0.001) {
         return extend_input_by(rng, dict, input, extension_limit);
     }
 
@@ -110,7 +110,7 @@ pub(crate) fn extend_input_by<R: Rng>(
         }
         Extension::Random | _ => {
             for _ in 0..amount {
-                bytes.push(rng.gen());
+                bytes.push(rng.random());
             }
         }
     }
@@ -191,47 +191,47 @@ pub(crate) fn apply_mutation<R, S>(
     let len = input.len();
     match mutation {
         Mutation::BitFlip => {
-            let bit_offset: usize = rng.gen_range(offset * 8..len * 8);
+            let bit_offset: usize = rng.random_range(offset * 8..len * 8);
             let mask = 1 << (bit_offset % 8);
             input[bit_offset / 8] ^= input[bit_offset / 8] & mask;
         }
         Mutation::IncDec => {
-            let offset: usize = rng.gen_range(offset..len);
-            input[offset] = match rng.gen_bool(0.5) {
+            let offset: usize = rng.random_range(offset..len);
+            input[offset] = match rng.random_bool(0.5) {
                 true => input[offset].wrapping_add(1),
                 false => input[offset].wrapping_sub(1),
             };
         }
 
         Mutation::ReplaceByte => {
-            let offset: usize = rng.gen_range(offset..len);
-            input[offset] = rng.gen();
+            let offset: usize = rng.random_range(offset..len);
+            input[offset] = rng.random();
         }
         Mutation::InsertByte => {
-            let offset: usize = rng.gen_range(offset..len + 1);
-            input.insert(offset, rng.gen())
+            let offset: usize = rng.random_range(offset..len + 1);
+            input.insert(offset, rng.random())
         }
         Mutation::Insert4 => {
-            let offset: usize = rng.gen_range(offset..len + 1);
-            insert_slice(input, &rng.gen::<[u8; 4]>(), offset);
+            let offset: usize = rng.random_range(offset..len + 1);
+            insert_slice(input, &rng.random::<[u8; 4]>(), offset);
         }
 
         Mutation::InterestingValue => {
-            let offset: usize = rng.gen_range(offset..len);
+            let offset: usize = rng.random_range(offset..len);
             let x = INTERESTING_VALUES.choose(rng).unwrap();
             let stride = random_stride(rng, 1 | 2 | 4);
             replace_slice_strided(input, x, offset, stride);
         }
         Mutation::DictReplace => {
             let (x, strides) = dict.choose(rng);
-            let x = if rng.gen() { x } else { random_subslice(rng, x) };
+            let x = if rng.random() { x } else { random_subslice(rng, x) };
 
             let stride = random_stride(rng, strides);
             replace_slice_strided(input, x, offset, stride);
         }
         Mutation::DictInsert => {
             let (x, strides) = dict.choose(rng);
-            let x = if rng.gen() { x } else { random_subslice(rng, x) };
+            let x = if rng.random() { x } else { random_subslice(rng, x) };
             let stride = random_stride(rng, strides);
             insert_slice_strided(input, x, offset, stride);
         }
@@ -263,7 +263,7 @@ pub(crate) fn apply_mutation<R, S>(
             }
             let range = rand_range(rng, 0, len, 16);
             let bytes = input[range].to_vec();
-            let offset: usize = rng.gen_range(offset..len);
+            let offset: usize = rng.random_range(offset..len);
             replace_slice_strided(input, &bytes, offset, 1);
         }
         Mutation::RandomSplice => {
@@ -279,25 +279,25 @@ pub(crate) fn apply_mutation<R, S>(
         }
 
         Mutation::RemoveByte => {
-            input.remove(rng.gen_range(offset..len));
+            input.remove(rng.random_range(offset..len));
         }
         Mutation::Remove4 => {
             if len > 3 && len - 3 > offset {
-                let start = rng.gen_range(offset..len - 3);
+                let start = rng.random_range(offset..len - 3);
                 input.drain(start..start + 4);
             }
         }
         Mutation::RemoveRegion => {
-            let start: usize = rng.gen_range(offset..len);
-            let end: usize = rng.gen_range(start..len + 1);
+            let start: usize = rng.random_range(offset..len);
+            let end: usize = rng.random_range(start..len + 1);
             input.drain(start..end);
         }
     }
 }
 
 fn random_subslice<'a, R: Rng>(rng: &mut R, slice: &'a [u8]) -> &'a [u8] {
-    let start: usize = rng.gen_range(0..slice.len());
-    let end: usize = rng.gen_range(start..slice.len());
+    let start: usize = rng.random_range(0..slice.len());
+    let end: usize = rng.random_range(start..slice.len());
     &slice[start..=end]
 }
 
@@ -306,9 +306,9 @@ fn splice_input<R: Rng>(rng: &mut R, input: &mut Vec<u8>, offset: usize, other: 
         return;
     }
 
-    let start: usize = rng.gen_range(0..other.len());
-    let end: usize = rng.gen_range(start + 1..other.len() + 1);
-    let position: usize = rng.gen_range(offset..input.len());
+    let start: usize = rng.random_range(0..other.len());
+    let end: usize = rng.random_range(start + 1..other.len() + 1);
+    let position: usize = rng.random_range(offset..input.len());
 
     let mut result = vec![];
     result.extend_from_slice(&input[..position]);

@@ -1,5 +1,4 @@
 #include "interrupt_triggers.h"
-#include "native_hooks.h"
 #include "core_peripherals/cortexm_nvic.h"
 #include "timer.h"
 #include <string.h>
@@ -188,4 +187,3 @@ void interrupt_trigger_restore_snapshot(uc_engine *uc, void *snapshot) {
 void interrupt_trigger_discard_snapshot(uc_engine *uc, void *snapshot) {
     free(snapshot);
 }
-

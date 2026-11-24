@@ -35,7 +35,7 @@ uc_err reload_timer(uc_engine *uc, uint32_t id);
 void adjust_timers_for_unicorn_exit();
 uc_err set_timer_reload_val(uc_engine *uc, uint32_t id, uint64_t reload_val);
 uint32_t get_timer_scale(struct FwContext* fw);
-uint64_t get_global_ticker();
+uint64_t get_global_ticker(uc_engine *uc);
 
 uc_err rem_timer(uc_engine *uc, uint32_t id);
 uc_err start_timer(uc_engine *uc, uint32_t id);

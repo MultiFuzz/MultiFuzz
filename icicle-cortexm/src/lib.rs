@@ -11,19 +11,19 @@ use std::{cell::UnsafeCell, os::raw::c_void, path::PathBuf};
 use anyhow::Context as _;
 use icicle_fuzzing::parse_addr_or_symbol;
 use icicle_vm::{
-    VmExit,
     cpu::{
-        Cpu, Exception, ExceptionCode, ValueSource,
         debug_info::{DebugInfo, SourceLocation, SymbolKind},
-        mem::{IoHandler, IoMemory, Mapping, perm},
+        mem::{perm, IoHandler, IoMemory, Mapping},
         utils::get_u64,
+        Cpu, Exception, ExceptionCode, ValueSource,
     },
+    VmExit,
 };
 
 use crate::{
     fuzzware::uc_engine,
     mmio::FuzzwareMmioHandler,
-    unicorn_api::{Context, map_uc_err},
+    unicorn_api::{map_uc_err, Context},
 };
 pub use unicorn_api::{IRQ_NUMBER_ADDR, TIMER_CHOICE_ADDR};
 
@@ -614,8 +614,9 @@ impl FuzzwareEnvironment {
         Ok(())
     }
 
-    fn get_active_exception(&mut self, cpu: &mut Cpu) -> u64 {
-        cpu.read_reg(self.xpsr) & 0x1ff
+    fn get_active_exception(&mut self, cpu: &mut Cpu) -> u32 {
+        // Safety: we are reading a varnode that we know is valid.
+        unsafe { cpu.read_var_unchecked::<u32>(self.xpsr) & 0x1ff }
     }
 
     /// Triggers the next time based interrupt to occur (if time-based interrupts are enabled).

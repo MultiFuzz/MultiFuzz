@@ -7,7 +7,7 @@ use std::{
 
 use anyhow::Context;
 use icicle_fuzzing::CrashKind;
-use rand::seq::SliceRandom;
+use rand::seq::IndexedRandom;
 
 use crate::{
     input::{MultiStream, StreamKey},

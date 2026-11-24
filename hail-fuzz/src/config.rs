@@ -1,11 +1,11 @@
 use std::{
     path::PathBuf,
-    sync::{Arc, atomic::AtomicBool},
+    sync::{atomic::AtomicBool, Arc},
 };
 
 use anyhow::Context;
 use icicle_cortexm::config::FirmwareConfig;
-use icicle_fuzzing::{FuzzConfig, parse_bool_env};
+use icicle_fuzzing::{parse_bool_env, FuzzConfig};
 use icicle_vm::Vm;
 
 use crate::coverage::{BlockCoverage, BucketStrategy, CoverageAny, EdgeCountMap};

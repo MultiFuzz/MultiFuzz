@@ -1,7 +1,7 @@
 use hashbrown::HashMap;
 use icicle_vm::VmExit;
-use rand::Rng;
-use rand_distr::{Distribution, WeightedAliasIndex};
+use rand::{Rng, RngExt};
+use rand_distr::{weighted::WeightedAliasIndex, Distribution};
 
 use crate::{
     calculate_energy, config,
@@ -118,7 +118,7 @@ impl HavocStage {
         let data = &mut fuzzer.state.input;
 
         let mut mutations = crate::utils::rand_pow2(&mut fuzzer.rng, self.log2_max_mutations);
-        let mut mutations = fuzzer.rng.gen_range(1..=self.max_mutations);
+        let mut mutations = fuzzer.rng.random_range(1..=self.max_mutations);
         while mutations > 0 {
             // Select a random stream to mutate.
             let (key, _) = self.streams[self.stream_distr.sample(&mut fuzzer.rng)];
@@ -136,7 +136,8 @@ impl HavocStage {
             // };
             let max_mutations_for_stream = mutations;
             // Consume some propotion of the total number of mutations on the current stream.
-            let num_mutations = fuzzer.rng.gen_range(1..=mutations.min(max_mutations_for_stream));
+            let num_mutations =
+                fuzzer.rng.random_range(1..=mutations.min(max_mutations_for_stream));
             mutations -= num_mutations;
             for _ in 0..num_mutations {
                 let mutation =
@@ -159,7 +160,7 @@ impl HavocStage {
         let data = &mut fuzzer.state.input;
         for &(key, _) in &self.streams {
             // Decided whether this stream should be mutated.
-            if fuzzer.rng.gen_bool(0.5) {
+            if fuzzer.rng.random_bool(0.5) {
                 continue;
             }
 
@@ -168,7 +169,7 @@ impl HavocStage {
             local_dict.compute_weights();
             let dict = DictionaryRef { local: local_dict, global: &fuzzer.global_dict };
 
-            let mutations = fuzzer.rng.gen_range(1..=self.log2_max_mutations);
+            let mutations = fuzzer.rng.random_range(1..=self.log2_max_mutations);
             for _ in 0..mutations {
                 self.mutator.havoc_bytes(&mut fuzzer.rng, dict, bytes, key, &fuzzer.corpus, 0);
             }
@@ -257,7 +258,7 @@ impl HavocMutator {
 
     #[allow(unused)]
     fn random_weights<R: Rng>(rng: &mut R) -> Self {
-        let weights = ALL_MUTATIONS.iter().map(|_| rng.gen_range(0..100)).collect();
+        let weights = ALL_MUTATIONS.iter().map(|_| rng.random_range(0..100)).collect();
         let Ok(mutation_distr) = WeightedAliasIndex::new(weights)
         else {
             return HavocMutator::new();

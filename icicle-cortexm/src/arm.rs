@@ -1,5 +1,5 @@
 use icicle_vm::{
-    cpu::{Arch, Cpu, ValueSource, lifter::BlockState},
+    cpu::{lifter::BlockState, Arch, Cpu, ValueSource},
     Vm,
 };
 use pcode::Op;
